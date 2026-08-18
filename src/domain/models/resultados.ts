@@ -17,6 +17,14 @@ export interface ResultadoInatividade {
   requisitos: readonly RequisitoInatividade[];
   explicacao: readonly string[];
   avisos: readonly string[];
+  memoriaTransicao?: {
+    tempoEmMarcoDias: number;
+    faltanteDias: number;
+    pedagioDias: number;
+    requisitoMilitarAtual: { anos: number; meses: number };
+    dataTempo: CivilDate;
+    dataMilitar: CivilDate;
+  };
 }
 
 export interface Quinquenio { numero: number; dataAquisicao: CivilDate; status: "ADQUIRIDO" | "PROXIMO"; percentual?: number; }

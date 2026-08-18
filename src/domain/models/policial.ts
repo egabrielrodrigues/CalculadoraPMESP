@@ -1,17 +1,17 @@
 import type { CivilDate } from "./civil-date";
 
-export type TipoTempoServico = "PMESP" | "OUTRA_INSTITUICAO_MILITAR" | "SERVICO_PUBLICO" | "RGPS" | "OUTRO";
-export type EfeitoContagem = "INCLUIR" | "EXCLUIR" | "PENDENTE_VALIDACAO";
+/** Facts supplied by the user. Legal effects are defined by the rules layer. */
+export type TipoPeriodoServico = "PMESP" | "OUTRA_INSTITUICAO_MILITAR" | "INSTITUICAO_POLICIAL" | "CLT_RGPS" | "SERVICO_PUBLICO_RPPS" | "OUTRO";
+export type SituacaoAverbacao = "CONFIRMADO" | "NAO_CONFIRMADO" | "NAO_AVERBADO";
 
 export interface PeriodoServico {
   id: string;
-  tipo: TipoTempoServico;
+  tipo: TipoPeriodoServico;
+  instituicao: string;
   inicio: CivilDate;
   fim?: CivilDate;
   /** Determinação administrativa já reconhecida para este período. */
-  contaTempoTotal: EfeitoContagem;
-  contaAtividadeMilitar: EfeitoContagem;
-  origem: "INGRESSO" | "AVERBACAO";
+  averbacao: SituacaoAverbacao;
 }
 
 export interface EventoContagem {

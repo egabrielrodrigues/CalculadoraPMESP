@@ -1,5 +1,7 @@
 # Calculadora de Inatividade PMESP
 
+> Atualização: a transição da LC 1.438/2026 passou a ter motor versionado (`SP-LC-1438-2026`), dois cenários (oficial e simulado), cadastro por vínculo e proteção contra dupla contagem de períodos concomitantes. Veja [as regras jurídicas](docs/regras-juridicas.md), inclusive a limitação sobre o arredondamento do pedágio de 17%.
+
 Aplicação web sem banco de dados para estimar marcos funcionais de policiais militares do Estado de São Paulo. É uma ferramenta informativa: não substitui a contagem oficial da Administração Pública nem orientação jurídica individualizada.
 
 ## Estado da V1

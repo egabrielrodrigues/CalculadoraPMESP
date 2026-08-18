@@ -1,10 +1,35 @@
-import { addDays, daysBetween, durationBetween } from "./civil-date";
+import { addDays, compareDates, daysBetween, durationBetween } from "./civil-date";
+import { classificarPeriodo, type CenarioCalculo } from "@/domain/rules/classificacao-periodos";
 import type { CivilDate } from "@/domain/models/civil-date";
-import type { Policial, PeriodoServico } from "@/domain/models/policial";
+import type { PeriodoServico, Policial } from "@/domain/models/policial";
 
-const periodEnd = (period: PeriodoServico, reference: CivilDate) => period.fim && period.fim < reference ? period.fim : reference;
-const count = (periods: readonly PeriodoServico[], reference: CivilDate, key: "contaTempoTotal" | "contaAtividadeMilitar") => periods.filter(p => p[key] === "INCLUIR").reduce((sum, p) => sum + Math.max(0, daysBetween(p.inicio, periodEnd(p, reference))), 0);
-export const tempoTotalDias = (policial: Policial, reference: CivilDate) => count(policial.periodosServico, reference, "contaTempoTotal");
-export const tempoMilitarDias = (policial: Policial, reference: CivilDate) => count(policial.periodosServico, reference, "contaAtividadeMilitar");
-export const dataParaAtingirDias = (atualDias: number, necessarioDias: number, reference: CivilDate): CivilDate => addDays(reference, Math.max(0, necessarioDias - atualDias));
+export interface Intervalo { inicio: CivilDate; fim: CivilDate; }
+export interface Sobreposicao { primeiroId: string; segundoId: string; inicio: CivilDate; fim: CivilDate; }
+
+const fimExclusivo = (periodo: PeriodoServico, referencia: CivilDate): CivilDate => !periodo.fim ? referencia : compareDates(periodo.fim, referencia) < 0 ? addDays(periodo.fim, 1) : referencia;
+const intervalos = (periodos: readonly PeriodoServico[], referencia: CivilDate, cenario: CenarioCalculo, requisito: "tempoServico" | "atividadeMilitar") => periodos.flatMap(periodo => {
+  const classificacao = classificarPeriodo(periodo, cenario);
+  if (!(requisito === "tempoServico" ? classificacao.contaTempoServico : classificacao.contaAtividadeMilitar)) return [];
+  const fim = fimExclusivo(periodo, referencia);
+  return compareDates(fim, periodo.inicio) > 0 ? [{ inicio: periodo.inicio, fim }] : [];
+});
+export const unificarIntervalos = (itens: readonly Intervalo[]): readonly Intervalo[] => [...itens].sort((a, b) => compareDates(a.inicio, b.inicio)).reduce<Intervalo[]>((resultado, atual) => {
+  const ultimo = resultado.at(-1);
+  if (!ultimo || compareDates(atual.inicio, ultimo.fim) > 0) resultado.push({ ...atual });
+  else if (compareDates(atual.fim, ultimo.fim) > 0) ultimo.fim = atual.fim;
+  return resultado;
+}, []);
+export const detectarSobreposicoes = (periodos: readonly PeriodoServico[]): readonly Sobreposicao[] => {
+  const resultado: Sobreposicao[] = [];
+  for (let i = 0; i < periodos.length; i++) for (let j = i + 1; j < periodos.length; j++) {
+    const a = periodos[i]; const b = periodos[j]; if (!a.fim || !b.fim) continue;
+    const inicio = compareDates(a.inicio, b.inicio) > 0 ? a.inicio : b.inicio; const fim = compareDates(a.fim, b.fim) < 0 ? a.fim : b.fim;
+    if (compareDates(inicio, fim) <= 0) resultado.push({ primeiroId: a.id, segundoId: b.id, inicio, fim });
+  }
+  return resultado;
+};
+const contar = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo, requisito: "tempoServico" | "atividadeMilitar") => unificarIntervalos(intervalos(policial.periodosServico, referencia, cenario, requisito)).reduce((soma, item) => soma + daysBetween(item.inicio, item.fim), 0);
+export const tempoTotalDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "OFICIAL") => contar(policial, referencia, cenario, "tempoServico");
+export const tempoMilitarDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "OFICIAL") => contar(policial, referencia, cenario, "atividadeMilitar");
+export const dataParaAtingirDias = (atualDias: number, necessarioDias: number, referencia: CivilDate): CivilDate => addDays(referencia, Math.max(0, necessarioDias - atualDias));
 export const duracaoComDias = (dias: number) => durationBetween("2000-01-01", addDays("2000-01-01", dias));
