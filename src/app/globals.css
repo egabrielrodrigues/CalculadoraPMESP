@@ -1,0 +1,4 @@
+@import "tailwindcss";
+
+:root { --ink: #102238; --navy: #0c1d32; --gold: #c9a55b; --paper: #f4f7fa; }
+body { background: var(--paper); color: var(--ink); font-family: Arial, Helvetica, sans-serif; }
