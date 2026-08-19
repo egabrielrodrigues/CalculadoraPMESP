@@ -2,7 +2,8 @@ import type { CivilDate } from "./civil-date";
 
 /** Facts supplied by the user. Legal effects are defined by the rules layer. */
 export type TipoPeriodoServico = "PMESP" | "OUTRA_INSTITUICAO_MILITAR" | "INSTITUICAO_POLICIAL" | "CLT_RGPS" | "SERVICO_PUBLICO_RPPS" | "OUTRO";
-export type SituacaoAverbacao = "CONFIRMADO" | "NAO_CONFIRMADO" | "NAO_AVERBADO";
+/** A period only becomes part of the official count after recognition/averbação. */
+export type SituacaoAverbacao = "RECONHECIDO" | "PENDENTE";
 
 export interface PeriodoServico {
   id: string;

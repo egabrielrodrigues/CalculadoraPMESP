@@ -29,7 +29,7 @@ export const detectarSobreposicoes = (periodos: readonly PeriodoServico[]): read
   return resultado;
 };
 const contar = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo, requisito: "tempoServico" | "atividadeMilitar") => unificarIntervalos(intervalos(policial.periodosServico, referencia, cenario, requisito)).reduce((soma, item) => soma + daysBetween(item.inicio, item.fim), 0);
-export const tempoTotalDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "OFICIAL") => contar(policial, referencia, cenario, "tempoServico");
-export const tempoMilitarDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "OFICIAL") => contar(policial, referencia, cenario, "atividadeMilitar");
+export const tempoTotalDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contar(policial, referencia, cenario, "tempoServico");
+export const tempoMilitarDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contar(policial, referencia, cenario, "atividadeMilitar");
 export const dataParaAtingirDias = (atualDias: number, necessarioDias: number, referencia: CivilDate): CivilDate => addDays(referencia, Math.max(0, necessarioDias - atualDias));
 export const duracaoComDias = (dias: number) => durationBetween("2000-01-01", addDays("2000-01-01", dias));
