@@ -13,6 +13,8 @@ export interface PeriodoServico {
   fim?: CivilDate;
   /** Determinação administrativa já reconhecida para este período. */
   averbacao: SituacaoAverbacao;
+  /** Optional note supplied for a detailed prior-service record. */
+  observacao?: string;
 }
 
 export interface EventoContagem {

@@ -12,9 +12,13 @@ O requisito de atividade militar da transição é isolado na tabela oficial: 25
 
 Cada vínculo possui instituição, tipo, data inicial, data final e situação `RECONHECIDO` ou `PENDENTE`. RGPS/RPPS reconhecido pode compor tempo de serviço conforme o art. 51, mas não é automaticamente atividade de natureza militar.
 
+A tela também oferece consulta rápida por anos, meses e dias. Ela cria apenas uma representação técnica de período civil anterior ao ingresso para alimentar a mesma simulação; não substitui documentos e não permite inferir atividade militar. O cadastro detalhado deve ser preferido quando houver datas dos vínculos.
+
 - **Cenário atual:** usa PMESP e períodos reconhecidos/averbados.
 - **Cenário potencial:** também usa os períodos pendentes; é explicitamente uma simulação condicionada à averbação, nunca direito adquirido ou data definitiva.
 
 Os intervalos são tratados como datas civis ISO, com calendário real e anos bissextos. Intervalos sobrepostos são unidos antes da soma, portanto seus dias nunca são contados duas vezes; a interface também aponta a sobreposição ao usuário.
 
 Fontes prioritárias: ALESP — [LC 1.438/2026](https://www.al.sp.gov.br/repositorio/legislacao/lei.complementar/2026/lei.complementar-1438-06.01.2026.html) e [DL 260/1970 compilado](https://www.al.sp.gov.br/repositorio/legislacao/decreto.lei/1970/compilacao-decreto.lei-260-29.05.1970.html).
+
+Nota de vigência: a fonte oficial da LC 1.438/2026 registra os §§ 3º e 4º como vetados. Consequentemente, o motor não aplica o limite de dez anos descrito em versões legislativas anteriores nem usa esses dispositivos como regra vigente.

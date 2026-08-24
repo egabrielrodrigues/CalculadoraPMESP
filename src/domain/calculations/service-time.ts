@@ -1,4 +1,4 @@
-import { addDays, compareDates, daysBetween, durationBetween } from "./civil-date";
+import { addDays, addMonths, addYears, compareDates, daysBetween, durationBetween } from "./civil-date";
 import { classificarPeriodo, type CenarioCalculo } from "@/domain/rules/classificacao-periodos";
 import type { CivilDate } from "@/domain/models/civil-date";
 import type { PeriodoServico, Policial } from "@/domain/models/policial";
@@ -33,3 +33,16 @@ export const tempoTotalDias = (policial: Policial, referencia: CivilDate, cenari
 export const tempoMilitarDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contar(policial, referencia, cenario, "atividadeMilitar");
 export const dataParaAtingirDias = (atualDias: number, necessarioDias: number, referencia: CivilDate): CivilDate => addDays(referencia, Math.max(0, necessarioDias - atualDias));
 export const duracaoComDias = (dias: number) => durationBetween("2000-01-01", addDays("2000-01-01", dias));
+
+/**
+ * Converts an approximate duration entered in the quick consultation into a
+ * prior civil interval ending at the PMESP admission date. It is deliberately
+ * a UI-input adapter, not a legal rule and cannot be used to detect overlap.
+ */
+export const criarPeriodoAproximado = (dados: {
+  id: string; instituicao: string; tipo: PeriodoServico["tipo"]; averbacao: PeriodoServico["averbacao"];
+  anos: number; meses: number; dias: number; termino: CivilDate;
+}): PeriodoServico => {
+  const inicio = addDays(addMonths(addYears(dados.termino, -dados.anos), -dados.meses), -dados.dias);
+  return { id: dados.id, instituicao: dados.instituicao, tipo: dados.tipo, averbacao: dados.averbacao, inicio, fim: addDays(dados.termino, -1), observacao: "Consulta rápida: duração aproximada informada pelo usuário." };
+};
