@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcularCenarios } from "@/domain/calculations/calculadora";
-import { criarPeriodoAproximado, detectarSobreposicoes, tempoTotalDias } from "@/domain/calculations/service-time";
+import { criarPeriodoComDias, detectarSobreposicoes, tempoTotalDias } from "@/domain/calculations/service-time";
 import { calculateTransitionToll17Percent, elegivelTransicao, requisitoAtividadeMilitar } from "@/domain/rules/sao-paulo/transition-2026";
 import { classificarPeriodo } from "@/domain/rules/classificacao-periodos";
 import type { PeriodoServico, Policial } from "@/domain/models/policial";
@@ -14,7 +14,7 @@ describe("períodos, averbação e cenários", () => {
   it("mantém resultados iguais sem pendências", () => { const r = calcularCenarios(policial("2015-01-01", [periodo()]), "2026-08-18"); expect(r.atual.inatividade.dataEstimada).toBe(r.potencial.inatividade.dataEstimada); });
   it("unifica sobrepostos e mantém consecutivos", () => { const a = periodo({ id: "a", inicio: "2010-01-01", fim: "2013-12-31" }); const b = periodo({ id: "b", inicio: "2012-01-01", fim: "2015-12-31" }); const c = periodo({ id: "c", inicio: "2016-01-01", fim: "2016-12-31" }); expect(detectarSobreposicoes([a, b, c])).toHaveLength(1); expect(tempoTotalDias({ ...policial("2020-01-01"), periodosServico: [a, b] }, "2016-01-01")).toBe(2191); });
   it("conta período de um dia", () => expect(tempoTotalDias({ ...policial("2020-01-01"), periodosServico: [periodo({ inicio: "2010-01-01", fim: "2010-01-01" })] }, "2010-01-02")).toBe(1));
-  it("adapta consulta rápida em período anterior sem atividade militar", () => { const rapido = criarPeriodoAproximado({ id: "rapido", instituicao: "Consulta", tipo: "CLT_RGPS", averbacao: "PENDENTE", anos: 8, meses: 4, dias: 15, termino: "2015-01-01" }); const r = calcularCenarios(policial("2015-01-01", [rapido]), "2026-08-18"); expect(r.potencial.tempo.total.days).toBeGreaterThan(r.atual.tempo.total.days); expect(r.potencial.tempo.militar.days).toBe(r.atual.tempo.militar.days); });
+  it("conta cada período rápido diretamente pelos dias, sem reconstruir datas", () => { const rapido = criarPeriodoComDias({ id: "rapido", dias: 730, tipo: "CLT_RGPS", averbacao: "PENDENTE" }); const r = calcularCenarios(policial("2015-01-01", [rapido]), "2026-08-18"); expect(rapido.inicio).toBeUndefined(); expect(rapido.fim).toBeUndefined(); expect(r.potencial.tempo.total.days - r.atual.tempo.total.days).toBe(730); expect(r.potencial.tempo.militar.days).toBe(r.atual.tempo.militar.days); });
 });
 
 describe("transição do art. 17", () => {

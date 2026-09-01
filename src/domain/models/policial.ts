@@ -9,8 +9,11 @@ export interface PeriodoServico {
   id: string;
   tipo: TipoPeriodoServico;
   instituicao: string;
-  inicio: CivilDate;
+  /** Datas são informadas somente no cadastro detalhado. */
+  inicio?: CivilDate;
   fim?: CivilDate;
+  /** Quantidade já conhecida, informada no cadastro rápido. Não representa datas. */
+  dias?: number;
   /** Determinação administrativa já reconhecida para este período. */
   averbacao: SituacaoAverbacao;
   /** Optional note supplied for a detailed prior-service record. */
