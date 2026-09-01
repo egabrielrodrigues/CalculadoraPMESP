@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { calcularCenarios } from "@/domain/calculations/calculadora";
-import { criarPeriodoComDias, detectarSobreposicoes, tempoTotalDias } from "@/domain/calculations/service-time";
+import { criarPeriodoComDias, detectarSobreposicoes, tempoTotalDias, tempoTotalHistoricoDias } from "@/domain/calculations/service-time";
 import { calculateTransitionToll17Percent, elegivelTransicao, requisitoAtividadeMilitar } from "@/domain/rules/sao-paulo/transition-2026";
 import { classificarPeriodo } from "@/domain/rules/classificacao-periodos";
 import type { PeriodoServico, Policial } from "@/domain/models/policial";
@@ -15,6 +15,11 @@ describe("períodos, averbação e cenários", () => {
   it("unifica sobrepostos e mantém consecutivos", () => { const a = periodo({ id: "a", inicio: "2010-01-01", fim: "2013-12-31" }); const b = periodo({ id: "b", inicio: "2012-01-01", fim: "2015-12-31" }); const c = periodo({ id: "c", inicio: "2016-01-01", fim: "2016-12-31" }); expect(detectarSobreposicoes([a, b, c])).toHaveLength(1); expect(tempoTotalDias({ ...policial("2020-01-01"), periodosServico: [a, b] }, "2016-01-01")).toBe(2191); });
   it("conta período de um dia", () => expect(tempoTotalDias({ ...policial("2020-01-01"), periodosServico: [periodo({ inicio: "2010-01-01", fim: "2010-01-01" })] }, "2010-01-02")).toBe(1));
   it("conta cada período rápido diretamente pelos dias, sem reconstruir datas", () => { const rapido = criarPeriodoComDias({ id: "rapido", dias: 730, tipo: "CLT_RGPS", averbacao: "PENDENTE" }); const r = calcularCenarios(policial("2015-01-01", [rapido]), "2026-08-18"); expect(rapido.inicio).toBeUndefined(); expect(rapido.fim).toBeUndefined(); expect(r.potencial.tempo.total.days - r.atual.tempo.total.days).toBe(730); expect(r.potencial.tempo.militar.days).toBe(r.atual.tempo.militar.days); });
+  it("não adiciona período datado posterior ao tempo histórico de 01/01/2021", () => { const p = policial("2014-11-25", [periodo({ inicio: "2022-01-01", fim: "2022-12-31", averbacao: "PENDENTE" })]); expect(tempoTotalHistoricoDias(p, "2021-01-01", "POTENCIAL")).toBe(tempoTotalHistoricoDias(p, "2021-01-01", "ATUAL")); });
+  it("inclui período anterior no histórico quando suas datas são conhecidas", () => { const p = policial("2014-11-25", [periodo({ inicio: "2010-01-01", fim: "2014-11-24", averbacao: "PENDENTE" })]); expect(tempoTotalHistoricoDias(p, "2021-01-01", "POTENCIAL")).toBeGreaterThan(tempoTotalHistoricoDias(p, "2021-01-01", "ATUAL")); });
+  it("não retroage cadastro rápido sem datas para o marco de transição", () => { const rapido = criarPeriodoComDias({ id: "rapido", dias: 2100, tipo: "CLT_RGPS", averbacao: "PENDENTE" }); const r = calcularCenarios(policial("2014-11-25", [rapido]), "2026-08-31"); const atual = r.atual.inatividade.memoriaTransicao!; const potencial = r.potencial.inatividade.memoriaTransicao!; expect(potencial.tempoEmMarcoDias).toBe(atual.tempoEmMarcoDias); expect(potencial.tempoAdicionalSimuladoDias).toBe(2100); expect(potencial.tempoAtualSimuladoDias - potencial.tempoAtualReconhecidoDias).toBe(2100); });
+  it("período não militar não aumenta atividade militar", () => { const p = policial("2014-11-25", [periodo({ tipo: "CLT_RGPS", inicio: "2010-01-01", fim: "2014-11-24", averbacao: "PENDENTE" })]); const r = calcularCenarios(p, "2026-08-31"); expect(r.potencial.tempo.militar.days).toBe(r.atual.tempo.militar.days); });
+  it("período militar datado aumenta atividade militar quando classificável", () => { const p = policial("2014-11-25", [periodo({ tipo: "OUTRA_INSTITUICAO_MILITAR", inicio: "2010-01-01", fim: "2014-11-24", averbacao: "PENDENTE" })]); const r = calcularCenarios(p, "2026-08-31"); expect(r.potencial.tempo.militar.days).toBeGreaterThan(r.atual.tempo.militar.days); });
 });
 
 describe("transição do art. 17", () => {

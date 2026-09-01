@@ -18,7 +18,12 @@ export interface ResultadoInatividade {
   explicacao: readonly string[];
   avisos: readonly string[];
   memoriaTransicao?: {
+    /** Tempo datável e formalmente reconhecido no marco de 01/01/2021. */
     tempoEmMarcoDias: number;
+    /** Diferença entre o tempo atual potencial e o tempo atual reconhecido. */
+    tempoAdicionalSimuladoDias: number;
+    tempoAtualReconhecidoDias: number;
+    tempoAtualSimuladoDias: number;
     faltanteDias: number;
     pedagioDias: number;
     requisitoMilitarAtual: { anos: number; meses: number };

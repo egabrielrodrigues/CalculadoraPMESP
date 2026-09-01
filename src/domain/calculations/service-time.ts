@@ -41,14 +41,18 @@ const contar = (policial: Policial, referencia: CivilDate, cenario: CenarioCalcu
 };
 export const tempoTotalDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contar(policial, referencia, cenario, "tempoServico");
 export const tempoMilitarDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contar(policial, referencia, cenario, "atividadeMilitar");
+/**
+ * Counts only periods whose position in time is known. Quick-entry periods
+ * contain a duration, not dates, so they cannot be projected into a past
+ * legal milestone.
+ */
+const contarHistorico = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo, requisito: "tempoServico" | "atividadeMilitar") =>
+  unificarIntervalos(intervalos(policial.periodosServico, referencia, cenario, requisito)).reduce((soma, item) => soma + daysBetween(item.inicio, item.fim), 0);
+export const tempoTotalHistoricoDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contarHistorico(policial, referencia, cenario, "tempoServico");
+export const tempoMilitarHistoricoDias = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo = "ATUAL") => contarHistorico(policial, referencia, cenario, "atividadeMilitar");
 export const dataParaAtingirDias = (atualDias: number, necessarioDias: number, referencia: CivilDate): CivilDate => addDays(referencia, Math.max(0, necessarioDias - atualDias));
 export const duracaoComDias = (dias: number) => durationBetween("2000-01-01", addDays("2000-01-01", dias));
 
-/**
- * Converts an approximate duration entered in the quick consultation into a
- * prior civil interval ending at the PMESP admission date. It is deliberately
- * a UI-input adapter, not a legal rule and cannot be used to detect overlap.
- */
 /** Creates a quick-entry period without inventing a date range. */
 export const criarPeriodoComDias = (dados: {
   id: string; dias: number; tipo: PeriodoServico["tipo"]; averbacao: PeriodoServico["averbacao"]; instituicao?: string;

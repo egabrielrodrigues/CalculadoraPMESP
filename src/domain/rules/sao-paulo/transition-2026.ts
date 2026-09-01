@@ -1,5 +1,5 @@
 import { addDays, addMonths, addYears, daysBetween, maxDate } from "@/domain/calculations/civil-date";
-import { duracaoComDias, tempoMilitarDias, tempoTotalDias } from "@/domain/calculations/service-time";
+import { duracaoComDias, tempoMilitarDias, tempoTotalDias, tempoTotalHistoricoDias } from "@/domain/calculations/service-time";
 import type { CivilDate } from "@/domain/models/civil-date";
 import type { Policial } from "@/domain/models/policial";
 import type { ResultadoInatividade } from "@/domain/models/resultados";
@@ -20,7 +20,7 @@ export const requisitoAtividadeMilitar = (ano: number) => {
  */
 export const calculateTransitionToll17Percent = (diasFaltantes: number): number => Math.ceil(diasFaltantes * 0.17);
 const TRINTA_ANOS_EM_2020 = daysBetween("1990-12-31", "2020-12-31");
-export const elegivelTransicao = (policial: Policial, cenario: CenarioCalculo) => policial.dataIngressoPmesp <= "2019-12-17" && tempoTotalDias(policial, "2020-12-31", cenario) < TRINTA_ANOS_EM_2020;
+export const elegivelTransicao = (policial: Policial, cenario: CenarioCalculo) => policial.dataIngressoPmesp <= "2019-12-17" && tempoTotalHistoricoDias(policial, "2020-12-31", cenario) < TRINTA_ANOS_EM_2020;
 
 const requisitoMilitarDiasNaData = (data: CivilDate) => {
   const { anos, meses } = requisitoAtividadeMilitar(Number(data.slice(0, 4)));
@@ -34,13 +34,15 @@ export const dataCumprimentoAtividadeMilitar = (policial: Policial, referencia: 
   throw new Error("Não foi possível projetar o requisito militar em 50.000 dias.");
 };
 export const calcularTransicao2026 = (policial: Policial, referencia: CivilDate, cenario: CenarioCalculo): ResultadoInatividade => {
-  const em2021 = tempoTotalDias(policial, MARCO_TRANSICAO, cenario);
+  const em2021 = tempoTotalHistoricoDias(policial, MARCO_TRANSICAO, cenario);
   const faltante = Math.max(0, ANOS_SERVICO - em2021);
   const pedagio = calculateTransitionToll17Percent(faltante);
   const dataTempo = addDays(MARCO_TRANSICAO, faltante + pedagio);
   const dataMilitar = dataCumprimentoAtividadeMilitar(policial, referencia, cenario);
   const dataEstimada = maxDate(dataTempo, dataMilitar);
   const limitante = dataTempo >= dataMilitar ? "tempo-total" : "atividade-militar";
+  const atualReconhecido = tempoTotalDias(policial, referencia, "ATUAL");
+  const atualSimulado = tempoTotalDias(policial, referencia, "POTENCIAL");
   const atualMilitar = tempoMilitarDias(policial, referencia, cenario);
   const requisitoAtual = requisitoAtividadeMilitar(Number(referencia.slice(0, 4)));
   return { status: "ESTIMATIVA", regraId: RULESET_TRANSICAO_2026.id, regraNome: "Regra de transição — art. 17 do DL 260/1970", dataEstimada, requisitoLimitante: limitante,
@@ -48,7 +50,7 @@ export const calcularTransicao2026 = (policial: Policial, referencia: CivilDate,
       { id: "tempo-total", descricao: "Tempo de serviço", necessarioDias: ANOS_SERVICO + pedagio, atualDias: tempoTotalDias(policial, referencia, cenario), dataAtingimento: dataTempo },
       { id: "atividade-militar", descricao: "Atividade de natureza militar", necessarioDias: requisitoMilitarDiasNaData(referencia), atualDias: atualMilitar, dataAtingimento: dataMilitar }
     ],
-    memoriaTransicao: { tempoEmMarcoDias: em2021, faltanteDias: faltante, pedagioDias: pedagio, requisitoMilitarAtual: requisitoAtual, dataTempo, dataMilitar },
+    memoriaTransicao: { tempoEmMarcoDias: em2021, tempoAdicionalSimuladoDias: Math.max(0, atualSimulado - atualReconhecido), tempoAtualReconhecidoDias: atualReconhecido, tempoAtualSimuladoDias: atualSimulado, faltanteDias: faltante, pedagioDias: pedagio, requisitoMilitarAtual: requisitoAtual, dataTempo, dataMilitar },
     explicacao: ["Os requisitos de tempo de serviço e atividade de natureza militar foram calculados separadamente.", `Em 01/01/2021 havia ${duracaoComDias(em2021).years} anos de tempo reconhecido; o acréscimo de 17% foi calculado sobre os dias faltantes.`],
     avisos: ["TODO: VALIDAR REGRA JURÍDICA — o arredondamento do acréscimo de 17% está isolado e usa arredondamento para cima provisoriamente."] };
 };
